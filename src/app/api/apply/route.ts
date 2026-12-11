@@ -1,11 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Resend } from "resend";
 
-const NOTIFY_EMAILS = [
-  "kanishka@yamumedia.com",
-  "agolimbievsky@gmail.com",
-];
-
 export async function POST(request: NextRequest) {
   let body: Record<string, string>;
 
@@ -24,6 +19,16 @@ export async function POST(request: NextRequest) {
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) {
     console.error("[ExitStudio] RESEND_API_KEY is not set");
+    return NextResponse.json({ error: "Email service not configured" }, { status: 500 });
+  }
+  // Recipients live in a private env var (comma-separated) so no email
+  // addresses are committed to this public repo.
+  const notifyEmails = (process.env.NOTIFY_EMAILS ?? "")
+    .split(",")
+    .map((e) => e.trim())
+    .filter(Boolean);
+  if (notifyEmails.length === 0) {
+    console.error("[ExitStudio] NOTIFY_EMAILS is not set");
     return NextResponse.json({ error: "Email service not configured" }, { status: 500 });
   }
   const resend = new Resend(apiKey);
@@ -54,7 +59,7 @@ export async function POST(request: NextRequest) {
   try {
     await resend.emails.send({
       from: "ExitStudio Applications <applications@exitstudio.vc>",
-      to: NOTIFY_EMAILS,
+      to: notifyEmails,
       replyTo: email,
       subject: `New application: ${firstName} at ${company}`,
       html: `
